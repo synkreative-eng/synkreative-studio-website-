@@ -628,7 +628,7 @@ function toText(title,d,labels){
 function sendToStudio(subject,text,replyTo,box,okMsg){
  var status=box.querySelector("[data-send-status]");
  if(status)status.textContent="Sending to the studio…";
- var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},30000):null;return fetch("https://formsubmit.co/ajax/synkreative@gmail.com",{method:"POST",signal:ctrl?ctrl.signal:undefined,headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({_subject:subject,email:replyTo||"",message:text,_template:"box",_captcha:"false"})})
+ var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},30000):null;return fetch("https://api.web3forms.com/submit",{method:"POST",signal:ctrl?ctrl.signal:undefined,headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({access_key:"1a84816d-5e1c-400d-a65d-a437e7dbf914",subject:subject,email:replyTo||"",replyto:replyTo||"",from_name:"SynKreative Studio Website",message:text})})
  .then(function(r){if(timer)clearTimeout(timer);return r.json()}).then(function(j){
    if(status)status.textContent=(j&&(j.success===true||j.success==="true"))?okMsg:"We couldn’t send it automatically — please copy or download your details below and email them to synkreative@gmail.com.";
  }).catch(function(){if(timer)clearTimeout(timer);
