@@ -607,7 +607,7 @@ function showErr(id,msg){var e=document.getElementById(id);if(!e)return;e.textCo
 function validEmail(s){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s||"")}
 function downloadText(name,text){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
 function donePanel(title,body,text,file){
- return '<div class="success" role="status"><span class="label" style="color:var(--grey2)">Prepared <span class="dot">●</span></span><h3 style="margin-top:14px">'+title+'</h3><p>'+body+'</p>'
+ return '<div class="success" role="status"><span class="label" style="color:var(--grey2)">Received <span class="dot">●</span></span><h3 style="margin-top:14px">'+title+'</h3><p>'+body+'</p>'
  +'<div class="row"><button class="btn btn-light" data-copy>Copy details</button><button class="btn btn-outline-light" data-download>Download as text</button></div>'
  +'<p data-copied style="display:none;color:#fff;margin-top:16px">Copied — paste it into an email or message to the studio.</p></div>';
 }
@@ -628,11 +628,11 @@ function toText(title,d,labels){
 function sendToStudio(subject,text,replyTo,box,okMsg){
  var status=box.querySelector("[data-send-status]");
  if(status)status.textContent="Sending to the studio…";
- return fetch("https://formsubmit.co/ajax/synkreative@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({_subject:subject,email:replyTo||"",message:text,_template:"box",_captcha:"false"})})
- .then(function(r){return r.json()}).then(function(j){
+ var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},30000):null;return fetch("https://formsubmit.co/ajax/synkreative@gmail.com",{method:"POST",signal:ctrl?ctrl.signal:undefined,headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({_subject:subject,email:replyTo||"",message:text,_template:"box",_captcha:"false"})})
+ .then(function(r){if(timer)clearTimeout(timer);return r.json()}).then(function(j){
    if(status)status.textContent=(j&&(j.success===true||j.success==="true"))?okMsg:"We couldn’t send it automatically — please copy or download your details below and email them to synkreative@gmail.com.";
- }).catch(function(){
-   if(status)status.textContent="We couldn’t send it automatically — please copy or download your details below and email them to synkreative@gmail.com.";
+ }).catch(function(){if(timer)clearTimeout(timer);
+   if(status)status.textContent="Sending is taking longer than usual — your details may still reach the studio, but to be safe please copy or download them below and email them to synkreative@gmail.com.";
  });
 }
 var BOOK_LABELS={type:"Consultation type",date:"Preferred date",time:"Preferred time",tz:"Time zone",name:"Name",email:"Email",phone:"Phone / WhatsApp",country:"Country",project:"Project / business",need:"What they need"};
