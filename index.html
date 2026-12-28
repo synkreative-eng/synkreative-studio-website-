@@ -521,7 +521,7 @@ function viewBook(){
  +'<div class="two">'+field("Phone / WhatsApp","phone","tel",false,"+234 …")+select("Country","country",COUNTRIES,true)+'</div>'
  +field("Project or business name","project","text",false,"e.g. Lagos Creative Summit 2027")
  +area("What do you need help with?","need",true,"A short description of your event, brand or project…")
- +'<button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Prepare Booking Request <span class="arr">→</span></button>'
+ +'<button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Send Booking Request <span class="arr">→</span></button>'
  +'</form><div id="bookDone"></div></div></div></div></section>';
 }
 
@@ -573,7 +573,7 @@ function viewContact(){
  +'<div class="two">'+field("Full name","name","text",true,"Your name")+field("Email","email","email",true,"you@example.com")+'</div>'
  +select("I\u2019m enquiring about","topic",SERVICE_OPTS.concat(["Something else"]),true)
  +area("Your message","message",true,"Tell us about your event, brand or idea…")
- +'<button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Prepare Enquiry <span class="arr">→</span></button>'
+ +'<button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Send Enquiry <span class="arr">→</span></button>'
  +'</form><div id="contactDone"></div></div></div></div></section>';
 }
 
@@ -624,6 +624,17 @@ function summaryRows(d,labels){
 function toText(title,d,labels){
  return title+"\n"+"=".repeat(title.length)+"\n\n"+Object.keys(labels).filter(function(k){return d[k]}).map(function(k){return labels[k]+": "+d[k]}).join("\n")+"\n\n— Prepared via the SynKreative Studio website";
 }
+
+function sendToStudio(subject,text,replyTo,box,okMsg){
+ var status=box.querySelector("[data-send-status]");
+ if(status)status.textContent="Sending to the studio…";
+ return fetch("https://formsubmit.co/ajax/synkreative@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({_subject:subject,email:replyTo||"",message:text,_template:"box",_captcha:"false"})})
+ .then(function(r){return r.json()}).then(function(j){
+   if(status)status.textContent=(j&&(j.success===true||j.success==="true"))?okMsg:"We couldn’t send it automatically — please copy or download your details below and email them to synkreative@gmail.com.";
+ }).catch(function(){
+   if(status)status.textContent="We couldn’t send it automatically — please copy or download your details below and email them to synkreative@gmail.com.";
+ });
+}
 var BOOK_LABELS={type:"Consultation type",date:"Preferred date",time:"Preferred time",tz:"Time zone",name:"Name",email:"Email",phone:"Phone / WhatsApp",country:"Country",project:"Project / business",need:"What they need"};
 var CONTACT_LABELS={name:"Name",email:"Email",topic:"Enquiring about",message:"Message"};
 var START_LABELS={name:"Full name",email:"Email",phone:"Phone / WhatsApp",country:"Country",company:"Company / organisation",link:"Website / social",service:"Service required",project:"Project name",description:"Project description",objectives:"Objectives",audience:"Target audience",deliverables:"Expected deliverables",deadline:"Event date / deadline",location:"Project location",budget:"Expected budget",currency:"Currency",decision:"Final decision",readiness:"Ready to begin",files:"Supporting files (attach when sending)",success:"What success looks like",risk:"If not solved"};
@@ -636,8 +647,8 @@ function initBook(){
   if(!validEmail(d.email))return showErr("bookErr","Please enter a valid email address so the studio can confirm your booking.");
   document.getElementById("bookErr").classList.remove("show");
   var box=document.getElementById("bookDone");
-  box.innerHTML=summaryRows(d,BOOK_LABELS)+donePanel("Your booking request is ready.","Copy or download these details and send them to the studio. We\u2019ll review your preferred slot and confirm by email — including any consultation fee and payment details.","", "synkreative-consultation-request.txt");
-  form.style.display="none";wireDone(box,toText("SynKreative Studio — Consultation Request",d,BOOK_LABELS),"synkreative-consultation-request.txt");
+  box.innerHTML=summaryRows(d,BOOK_LABELS)+donePanel("Thank you — your booking request is in.","Sending to the studio…","", "synkreative-consultation-request.txt");
+  form.style.display="none";sendToStudio("New consultation request — SynKreative Studio website",toText("SynKreative Studio — Consultation Request",d,BOOK_LABELS),d.email,box,"Your request has been sent to the studio. We’ll review your preferred slot and confirm by email — including any consultation fee and payment details.");wireDone(box,toText("SynKreative Studio — Consultation Request",d,BOOK_LABELS),"synkreative-consultation-request.txt");
  });
 }
 function initContact(){
@@ -647,8 +658,8 @@ function initContact(){
   if(!validEmail(d.email))return showErr("contactErr","Please enter a valid email address so we can reply.");
   document.getElementById("contactErr").classList.remove("show");
   var box=document.getElementById("contactDone");
-  box.innerHTML=summaryRows(d,CONTACT_LABELS)+donePanel("Your enquiry is ready to send.","Copy or download it and send it to the studio through your preferred channel. Good ideas start with conversations — we\u2019ll take it from there.","", "synkreative-enquiry.txt");
-  form.style.display="none";wireDone(box,toText("SynKreative Studio — Enquiry",d,CONTACT_LABELS),"synkreative-enquiry.txt");
+  box.innerHTML=summaryRows(d,CONTACT_LABELS)+donePanel("Thank you — your enquiry is in.","Sending to the studio…","", "synkreative-enquiry.txt");
+  form.style.display="none";sendToStudio("New enquiry — SynKreative Studio website",toText("SynKreative Studio — Enquiry",d,CONTACT_LABELS),d.email,box,"Your enquiry has been sent to the studio. Good ideas start with conversations — we’ll reply by email.");wireDone(box,toText("SynKreative Studio — Enquiry",d,CONTACT_LABELS),"synkreative-enquiry.txt");
  });
 }
 function initStart(){
@@ -684,9 +695,9 @@ function initStart(){
   document.getElementById("startErr").classList.remove("show");
   if(step<5){step++;render();window.scrollTo({top:0,behavior:"smooth"});return}
   var box=document.getElementById("startDone");
-  box.innerHTML=donePanel("Thank you — your application is ready.","Copy or download it and send it to the studio (attach any supporting files you listed). We\u2019ll review your application and respond with next steps.","","synkreative-project-application.txt");
+  box.innerHTML=donePanel("Thank you — your application is in.","Sending to the studio…","","synkreative-project-application.txt");
   form.style.display="none";document.getElementById("prog").style.display="none";
-  wireDone(box,toText("SynKreative Studio — Project Application",data,START_LABELS),"synkreative-project-application.txt");
+  sendToStudio("New project application — SynKreative Studio website",toText("SynKreative Studio — Project Application",data,START_LABELS),data.email,box,"Your application has been sent to the studio. We’ll review it and respond with next steps. If you listed supporting files, please also email them to synkreative@gmail.com.");wireDone(box,toText("SynKreative Studio — Project Application",data,START_LABELS),"synkreative-project-application.txt");
  };
  prev.onclick=function(){Object.assign(data,collect(form));if(step>1){step--;render()}};
  render();
